@@ -21,7 +21,7 @@ function context(t) {
     putImageData(img) { images.push(img.data.slice()) },
   }
   globalThis.document = { createElement: () => ({getContext: () => g}) }
-  globalThis.Path2D = class { arc() {} lineTo() {} closePath() {} }
+  globalThis.Path2D = class { arc() {} lineTo() {} closePath() {} moveTo() {} ellipse() {} bezierCurveTo() {} }
   t.after(() => { delete globalThis.document; delete globalThis.Path2D })
   return {g, stack, images}
 }
@@ -65,4 +65,19 @@ test('metal has transparent corners, a solid center and deterministic motion', t
   g.drawImage = () => { throw Error('draw') }
   assert.throws(() => render(g,point),/draw/)
   assert.equal(stack.length,0)
+})
+
+import {createModelFinish} from '../src/model-finishes.mjs'
+test('responsive finishes restore the caller for every phase and size',t=>{
+  const {g,stack}=context(t)
+  const render=createModelFinish()
+  for (const finish of ['undertow','eclipse','echo']) {
+    for (const phase of phases) for (const small of [true,false]) {
+      render(g,{...point,finish,phase,small,progress:.6,
+        intensity:1.25, ages:[.12,.64],energy:.9})
+      assert.equal(stack.length,0)
+      assert.equal(g.globalAlpha,1)
+    }
+  }
+  assert.throws(()=>render(g,{...point,finish:'constructor'}),RangeError)
 })

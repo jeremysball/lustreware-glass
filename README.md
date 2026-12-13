@@ -135,3 +135,22 @@ download, WebGPU or inference engine. Reproduce weights with NumPy and
 is tested on a separate set of synthetic highlights via
 `node --test tests/neural-detail.test.mjs`. This measures reconstruction of
 known signals, not photos or device speed. Watch fine lettering for halos.
+
+### Model finishes and controls
+
+Use `createModelFinish()` from `src/model-finishes.mjs` once per lens.
+Call the returned painter with a Canvas 2D context and a frame object.
+Supply `x`, `y`, `radius` in backing pixels. Set `small` for a docked icon.
+Choose `finish` from undertow, eclipse and echo. The host clears the canvas
+and supplies phase, time in seconds, progress (0–1 or null), tilt (−1 to 1),
+energy (0–1), bloom (0–1.5), intensity (.25–1.5) and recent output ages
+in seconds. No prompt or answer content is needed. Use a zero clock, empty
+ages, zero tilt and zero energy for reduced motion. Keep a text status.
+
+Import `components/model-glass-picker.ts` in a bundler with Lit 3 and
+Web Awesome 3 to register `<lw-model-glass>`. Its original choice is the
+host renderer. Set finish, tuning (percentage levels), busy and preview
+as properties. Listen for `lw-glass-change` (finish, bloom, motion,
+intensity) and `lw-glass-preview` (toggle). Storage, theme, preview
+timing and model lifecycle belong to the host. WebLLM is the reference
+integration. The picker accepts --text, --muted, --reading and --mono.
