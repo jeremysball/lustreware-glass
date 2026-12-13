@@ -174,3 +174,23 @@ resample just the local bevel. Keep controls and status outside the pass.
 Motion requires a visible host clock in seconds. Freeze the clock for
 reduced motion, pause playback when hidden, and offer an off control.
 No automatic timers or global event handlers are installed.
+
+### New cuts
+
+Import `src/cold-press.mjs` in a browser to register `lw-press`. Give it a
+native textarea with `slot="field"`, optional `slot="details"` content,
+a submit button and a disabled Stop button, all inside the host form.
+Keep accessible names on the buttons. Swap the two disabled states and
+toggle the element's `busy` attribute during a request. Call `begin()` on
+accepted submission, `first()` on the first output, and `reset()` at rest
+or cancellation. Call `fit()` after changing a draft programmatically.
+The element leaves form events, storage and network access to its host.
+Use `still` to suppress motion. Reduced motion is respected automatically.
+
+For the canvas studies call `drawFracture(ctx, kind, seconds, pose, material)`
+from `src/fracture.mjs`. Kinds are suspension, press and shutter.
+Pass normalized x and y for the time scrubber. For suspension use
+`nearestFacet(x,y)` at pointer down in wave-local units, then pass the
+returned anchor and signed pullX and pullY in units of the shorter scene
+span. The host advances time and restores the pull on release. The shutter
+evaluates a procedural ribbon at multiple timestamps. It stores no video.
