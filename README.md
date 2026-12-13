@@ -91,3 +91,30 @@ capsule has half-height 0.755 times its radius. Pass a signed `tilt` between
 Hold time, tilt and spark constant for a still image. The moving light reuses
 the sampled scene. Change `revision` when the underlying image changes.
 The module uses browser Canvas 2D, Path2D.roundRect and conic gradients.
+
+## Model activity and Ferroglass
+
+These two Canvas 2D renderers draw onto the current surface without a backdrop
+image. Create one instance per object to reuse its buffers. Supply time in
+seconds and positions and radii in drawing coordinates.
+
+```js
+import { createActivityGlass } from './src/activity-glass.mjs'
+import { createFerroglass } from './src/ferroglass.mjs'
+
+const activity = createActivityGlass()
+const metal = createFerroglass()
+activity(ctx, { x: 24, y: 24, radius: 21, time: 2, phase: 'loading', progress: .6 })
+metal(ctx, { x: 240, y: 240, radius: 140, time: 2, fast: true })
+```
+
+The activity face accepts idle, loading, processing, generating and complete.
+Pass progress from 0 to 1 when known, otherwise null. Drive energy from 0 to 1
+with new output. The host decides when to animate or freeze the image.
+Use interior mode to composite pigment inside a larger lens. The standalone
+activity file also ships in WebLLM. It has no dependency on the sampled lenses.
+
+Ferroglass uses finite differences on a changing height field to reflect
+strip lights. Use tilt from −1 to 1, spark from 0 to 1, nonnegative shine,
+bloom and refraction, and six-digit hex tone and edge colors. Fast mode caps
+the working tile at 232 pixels per side. Pause at full quality for inspection.
