@@ -209,3 +209,22 @@ For a tap set `pose.motion.rail.aim = true` until the rail settles.
 For press set `pressure` between 0 and 1 and `touch` between −.5 and .5
 relative to the center. Delete `pose.motion` for a reset or static rendering.
 See [renderer profiles and controls](docs/kinetics.md).
+
+### Standing wave and the writing edge
+
+Use createStandingWave from src/standing-wave.mjs for the wide model
+button. Keep one instance per host. It caches full-density glass folds
+and runs a small Ink Tank simulation for the pigment. Pass normalized tilt,
+energy, progress and pulse ages in seconds. A still frame freezes the solver.
+The host should schedule visible animation at display refresh and stop at
+rest. Budget 16.67 ms for the whole frame at 60 Hz, including text updates.
+
+Cold Press exposes a decorative .current canvas in its shadow root. Set
+the flow attribute when supplying paintCurrent, and size its backing
+store with a ResizeObserver. Keep the native text field and buttons.
+The --lw-cool and --lw-hot properties carry the two finish colors.
+
+arrivalTrace samples output delivery events into 48 bins of 125 ms.
+Each sample advances the six-second window to the newest event. Feed
+it monotonic timestamps. Clear it for a new request. It stores no text.
+Reasoning and batched output each count as one event per callback.
