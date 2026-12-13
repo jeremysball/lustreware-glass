@@ -44,7 +44,7 @@ function cut(w,h,p,lean,clock){
   const crest=.66+lean*.065+.034*sin(clock+p)
   const y=.59+.14*(p-.5)
   const left=.43-.21*f+.12*p+.045*cos(clock+3*p)
-  const top=.1+.49*p+.075*sin(clock+4*p)-.057*lean
+  const top=.15+.44*p+.062*sin(clock+4*p)-.028*lean
   const low=.85-.28*p+.047*sin(clock+p*2)
   path.moveTo(0,h*.57)
   path.bezierCurveTo(w*.14,h*.58,w*.19,h*left,w*.3,h*left)
@@ -119,7 +119,7 @@ export function createStandingWave(){
         }
       }
       const cx=(.66+lean*.065+.034*sin(t))*w
-      const cy=(.1+.075*sin(t)-.057*lean)*h
+      const cy=(.15+.062*sin(t)-.028*lean)*h
       caustic(cx,cy,.058*w,.15*h,b,.72)
       caustic(cx,cy,.1*w,.008*h,'#ffffff',.93)
       caustic(cx,cy,.006*w,.04*h,'#ffffff',.87)
@@ -144,14 +144,14 @@ export function createStandingWave(){
     dye.globalCompositeOperation='destination-in'
     dye.save()
     dye.scale(pw,ph)
-    const mask=dye.createRadialGradient(.5,.43,.08,.5,.43,.43)
+    const mask=dye.createRadialGradient(.5,.43,.08,.5,.43,.38)
     mask.addColorStop(0,'#fff')
     mask.addColorStop(1,'#fff0')
     dye.fillStyle=mask
     dye.fillRect(0,0,1,1)
     dye.restore()
-    g.globalAlpha=paper?.11:.48*min(1,amount)
-    g.drawImage(pigment,-w*.4,-h*.48,w*.8,h*1.22)
+    g.globalAlpha=paper?.11:.44*min(1,amount)
+    g.drawImage(pigment,-w*.4,-h*.44,w*.8,h*1.04)
     g.globalAlpha=1
     g.drawImage(plate,-.5*w,-.52*h)
     for(const age of ages.slice(-4)){
