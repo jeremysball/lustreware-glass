@@ -70,22 +70,14 @@ function optic(scene, x, y, r, fast) {
   })
   return c
 }
-function glass(scene, x, y, r, fast) {
+function face(g,scene,r,refracted){
   const { edge, tone, hot, shine, bloom } = scene
-  const s = Math.ceil(r * 1.6),
-    c = scene.lens?.width === s * 2 ? scene.lens : sheet(s * 2, s * 2),
-    g = c.getContext('2d')
-  g.resetTransform()
-  g.globalCompositeOperation = 'source-over'
-  g.clearRect(0, 0, s * 2, s * 2)
-  g.translate(s, s)
   g.save()
   g.beginPath()
   g.arc(0, 0, max(0, r - 0.2), 0, tau)
   g.clip()
   g.fillStyle = 'black'
   g.fillRect(-r, -r, 2 * r, 2 * r)
-  const refracted = optic(scene, x, y, r, fast)
   g.drawImage(refracted, -r, -r, r * 2, r * 2)
   grade(g, 0, 0, r, [
     [0, '#00000000'],
@@ -154,18 +146,31 @@ function glass(scene, x, y, r, fast) {
   g.restore()
   g.restore()
   g.globalCompositeOperation = 'lighter'
+}
+function glass(scene, x, y, r, fast) {
+  const { edge, tone, hot, shine, bloom } = scene
+  const s = Math.ceil(r * 1.6)
+  const refracted=optic(scene,x,y,r,fast)
   if (!scene.polish || scene.polish.width !== s * 2) {
     const polish = sheet(s * 2, s * 2),
       p = polish.getContext('2d')
     p.translate(s, s)
     p.globalCompositeOperation = 'lighter'
-    finish(p, r, tone, hot, edge, shine, bloom)
+    finish(p, r, tone, hot, edge, shine, bloom, scene.close)
     scene.polish = polish
   }
+  if(scene.close)return refracted
+  const c = scene.lens?.width === s * 2 ? scene.lens : sheet(s * 2, s * 2)
+  const g = c.getContext('2d')
+  g.resetTransform()
+  g.globalCompositeOperation = 'source-over'
+  g.clearRect(0, 0, s * 2, s * 2)
+  g.translate(s, s)
+  face(g,scene,r,refracted)
   g.drawImage(scene.polish, -s, -s)
   return c
 }
-function finish(g, r, tone, hot, edge, shine, bloom) {
+function edges(g,r,tone,hot,edge){
   // Continuous thin-film rim with varying specular intensity.
   const ring = g.createConicGradient(0.08, 0, 0)
   for (const [i, color] of [
@@ -183,10 +188,13 @@ function finish(g, r, tone, hot, edge, shine, bloom) {
     [1, tone],
   ])
     ring.addColorStop(i, color)
-  rim(g, r * 0.998, r * 0.037, 0, tau, tone, 0.52 * bloom, r * 0.15)
   rim(g, r * 0.996, r * 0.014, 0, tau, ring, 1)
   rim(g, r * 1.004, max(0.7, r * 0.003), 0, tau, '#ffffff', 0.87)
   rim(g, r * 0.978, max(0.8, r * 0.0035), 0, tau, ring, 0.78)
+}
+function finish(g,r,tone,hot,edge,shine,bloom,close){
+  rim(g,r*.998,r*.037,0,tau,tone,.52*bloom,r*.15)
+  if(!close)edges(g,r,tone,hot,edge)
   g.globalAlpha = shine
   for (const [a, len, col] of [
     [3.98, 0.43, '#ebecff'],
@@ -261,7 +269,8 @@ export function createLuminousLens() {
       source.height !== g.canvas.height
     )
       throw new TypeError('Use a separate source at destination resolution')
-    const key = [tone, edge, hot, r, shine, bloom].join('/')
+    const close=options.camera?.zoom>1
+    const key = [tone, edge, hot, r, shine, bloom,close].join('/')
     if (cache.key !== key) cache.polish = null
     if (
       !cache.lens ||
@@ -276,6 +285,7 @@ export function createLuminousLens() {
     ) {
       Object.assign(cache, {
         source,
+        close,
         revision,
         key,
         x,
@@ -318,7 +328,17 @@ export function createLuminousLens() {
     g.restore()
     const lens = cache.lens
     g.globalCompositeOperation = 'source-over'
-    g.drawImage(lens, x - lens.width / 2, y - lens.height / 2)
+    if(close){
+      // Leave the low-frequency glow cached. Re-evaluate the face,
+      // reflections and hairlines directly on the clipped viewport.
+      g.save()
+      g.translate(x,y)
+      face(g,cache,r,lens)
+      const polish=cache.polish
+      g.drawImage(polish,-polish.width/2,-polish.height/2)
+      edges(g,r,tone,hot,edge)
+      g.restore()
+    }else g.drawImage(lens, x - lens.width / 2, y - lens.height / 2)
     g.globalCompositeOperation = 'lighter'
     const phi = angle
     g.globalAlpha = shine * Math.min(1, bloom)

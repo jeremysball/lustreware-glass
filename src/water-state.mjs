@@ -1,3 +1,4 @@
+import {density,lightingPool,shadeRows} from './water-resolve.mjs'
 const {min,max,exp,sin,cos,floor}=Math
 export function dimensions(w,h,short,long){
   const scale=min(short/min(w,h),long/max(w,h))
@@ -69,10 +70,6 @@ export function cpuTank(canvas,w,h,tiny=false){
     return (1-y)*(a[i]+x*(a[i+1]-a[i]))+
       y*(a[i+W]+x*(a[i+W+1]-a[i+W]))
   }
-  const density=Float32Array.from({length:2049},(_,i)=>{
-    const c=i/1024
-    return (1-exp(-c*2.15))*(.63+.29*cos(24*c)+.08*sin(72*c))
-  })
   const curl=array()
   let carry=0
   function step({point:[px,py],motion:[mx,my],dt,impact,time}){
@@ -136,15 +133,16 @@ export function cpuTank(canvas,w,h,tiny=false){
   }
   // Resolve the visible window from the simulation, including fractional
   // height gradients. Interpolating shaded RGB would stretch highlights.
-  let detail,slopeX,slopeY,curvature
-  function closeup({camera,red:R,blue:B,radius,point,bend,shine,bloom}){
+  let detail,slopeX,slopeY,curvature,pool
+  function closeup({camera,red:R,blue:B,radius,point,bend,shine,bloom,dt,ready}){
     if(!detail){
       const [width,height]=dimensions(w,h,390,844)
       detail=ctx.createImageData(width,height)
       slopeX=array();slopeY=array();curvature=array()
     }
     const {width,height:rows,data}=detail
-    if(canvas.width!==width||canvas.height!==rows){canvas.width=width;canvas.height=rows}
+    const entering=canvas.width!==width||canvas.height!==rows
+    if(entering){canvas.width=width;canvas.height=rows}
     const {left:originX,top:originY,zoom}=camera
     const stepX=W/width/zoom,stepY=H/rows/zoom
     // These linear stencils commute with bilinear sampling. Compute them
@@ -156,42 +154,23 @@ export function cpuTank(canvas,w,h,tiny=false){
     }
     const inv=1/max(.001,(radius*s)**2)
     const cx=point[0]*W,cy=point[1]*H
-    const startX=stepX*.5+originX*W-.5
-    const [r0,r1,r2]=R,[b0,b1,b2]=B
-    for(let row=0,p=0;row<rows;row++){
-      const y=(1-originY)*H-(row+.5)*stepY-.5
-      const py=y-cy,fy2=3.7*((y-.59*H)/s)**2
-      for(let col=0;col<width;col++,p+=4){
-        const x=col*stepX+startX
-        const px=x-cx
-        const d=(px*px+py*py)*inv
-        const warp=d<1?(.22+.28*d*d*d)*bend:0
-        const u=max(1,min(W-3,x-px*warp)),v=max(1,min(H-3,y-py*warp))
-        const i=(u|0)+(v|0)*W,fx=u-(u|0),fy=v-(v|0)
-        const dx=sample(slopeX,i,fx,fy),dy=sample(slopeY,i,fx,fy)
-        const lap=sample(curvature,i,fx,fy)
-        const focus=max(.32,min(4,1/max(.25,1+.042*lap)))
-        const a=max(0,min(W-2,u+dx*s*.047)),b=max(0,min(H-2,v+dy*s*.047))
-        const j=(a|0)+(b|0)*W,ax=a-(a|0),ay=b-(b|0)
-        const rr=density[sample(red,j,ax,ay)*1024|0]
-        const bb=density[sample(blue,j,ax,ay)*1024|0]
-        const z=dx*1.44+dy*1.388
-        const spec=bell(81*((dx-.19)**2+(dy+.15)**2))
-        const strips=bell(1240*(z-.145)**2)+.6*bell(1480*(z+.19)**2)
-        const light=shine*(spec*.83+.55*strips+.115*max(0,focus-1))
-        const l=.94+focus*.44+.23*bloom
-        const fade=255*bell(((x-.5*W)/s)**2+fy2)
-        data[p]=fade*((r0*rr+b0*bb)*l+.58*light)
-        data[p+1]=fade*((r1*rr+b1*bb)*l+.83*light)
-        data[p+2]=3+fade*((r2*rr+b2*bb)*l+light)
-        data[p+3]=255
-      }
+    const fine=min(1,max(0,(zoom-1.5)/4))
+    const job={W,H,s,width,rows,originX,originY,stepX,stepY,cx,cy,inv,fine,
+      red,blue,slopeX,slopeY,curvature,bend,shine,bloom,R,B}
+    if(ready&&dt>0&&canvas.isConnected&&!tiny&&!entering){
+      pool??=lightingPool(detail,()=>ctx.putImageData(detail,0,0))
+      pool.run({...job,ready})
+      return true
+    }else{
+      pool?.cancel()
+      shadeRows(job,data)
+      ctx.putImageData(detail,0,0)
     }
-    ctx.putImageData(detail,0,0)
   }
-  return {canvas,mode:'cpu',dispose(){},draw(o){
+  return {canvas,mode:'cpu',dispose(){pool?.dispose()},draw(o){
     if(o.dt>0||o.impact)step(o)
     if(o.camera?.zoom>1)return closeup(o)
+    pool?.cancel()
     if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
     const {red:R,blue:B,radius,point,bend,shine,bloom}=o
     const k=radius*s,inv=1/max(.001,k*k)

@@ -160,8 +160,22 @@ function current(g, o, b, cache) {
   const phase = 1.58 * t
   const swing = tilt * 0.25 + spark * 0.1 * sin(spark * 10)
   const amp = 0.142 + 0.024 * cos(1.66 * phase) + 0.052 * abs(tilt) + 0.068 * spark
-  const w = min(520, max(36, ceil(r * 2))),
-    h = ceil(w * 0.32)
+  // Sample only the visible window of the curved sheets. Keep the
+  // phase in lens coordinates, independent of the projected crop.
+  const zCam=o.camera?.zoom??1
+  const width=zCam>1?ceil(r*2*zCam):min(520,max(36,ceil(r*2)))
+  const height=ceil(width*.32)
+  let left=0,top=0,w=width,h=height
+  if(zCam>1){
+    const sx=width/(2*r),sy=height/(.86*b)
+    const x=(o.camera.left*g.canvas.width-o.x+r)*sx
+    const y=(o.camera.top*g.canvas.height-o.y+.37*b)*sy
+    left=max(0,Math.floor(x)-1)
+    top=max(0,Math.floor(y)-1)
+    w=min(width,ceil(x+g.canvas.width*sx/zCam)+1)-left
+    h=min(height,ceil(y+g.canvas.height*sy/zCam)+1)-top
+    if(w<=0||h<=0)return
+  }
   const c = (cache.wave ??= document.createElement('canvas'))
   if (c.width !== w || c.height !== h) {
     c.width = w
@@ -173,7 +187,7 @@ function current(g, o, b, cache) {
     warm = rgb(hot),
     color = rgb(tone)
   for (let i = 0; i < w; i++) {
-    const x = ((i + 0.5) * 2) / w - 1
+    const x = ((left + i + 0.5) * 2) / width - 1
     const spread = (1 - x * x) ** 2
     const z = amp * spread
     const mid = 0.055 + 0.027 * x * x + swing * x * (1 - x * x)
@@ -188,7 +202,7 @@ function current(g, o, b, cache) {
     const shift = 0.5 + 0.5 * sin(6 * x - phase * 0.83)
     const weight = shine * strength
     for (let j = 0, p = 4 * i; j < h; j++, p += 4 * w) {
-      const y = ((j + 0.5) / h - 0.5) * 0.86 + 0.06
+      const y = ((top + j + 0.5) / height - 0.5) * 0.86 + 0.06
       const core = bell((y - mid) / fill)
       const haze = bell((y - mid) / (fill + 0.098))
       const lower = bell((y - d) / soft),
@@ -218,7 +232,8 @@ function current(g, o, b, cache) {
   c.getContext('2d').putImageData(cache.frame, 0, 0)
   g.save()
   g.globalCompositeOperation = 'lighter'
-  g.drawImage(c, -r, -0.37 * b, 2 * r, 0.86 * b)
+  g.drawImage(c,-r+left*2*r/width,-.37*b+top*.86*b/height,
+    w*2*r/width,h*.86*b/height)
   g.restore()
 }
 function liquid(g, path, o, b, cache) {
@@ -345,17 +360,46 @@ export function createDarkLens() {
 // The water renderer has already refracted the light under this surface.
 export function crystalCoating(){
   const tile=document.createElement('canvas')
-  let signature
+  let signature,patch
   return (g,o)=>{
     const {radius:r,shine,bloom,edge,tone,hot,tilt,time}=o
     if(o.camera?.zoom>1){
-      // Clip to the display, even at very high magnification.
+      // Cache a padded view of oversized rims. Recut only if a corner
+      // of the new viewport would sample outside the previous patch.
       if(!g){
-        if(tile.width!==o.width||tile.height!==o.height){
-          tile.width=o.width;tile.height=o.height;signature=null
+        const {zoom,left,top}=o.camera
+        const {width:w,height:h}=o
+        const pad=Math.ceil(max(w,h)*.14)
+        const x=(o.x-left*w)*zoom,y=(o.y-top*h)*zoom
+        const angle=.23*tilt+.1*sin(time*.62)
+        const key=[w,h,zoom,r,shine,bloom,edge,tone,hot].join(',')
+        let a=angle-(patch?.angle??0),c=cos(a),s=sin(a)
+        const fits=(u,v)=>{
+          const px=(u-x)*c+(v-y)*s+patch.x+pad
+          const py=(v-y)*c-(u-x)*s+patch.y+pad
+          return px>=1&&px<tile.width-1&&py>=1&&py<tile.height-1
         }
-        g=tile.getContext('2d')
-        g.clearRect(0,0,tile.width,tile.height)
+        if(patch?.key!==key||!fits(0,0)||!fits(w,0)||!fits(0,h)||!fits(w,h)){
+          if(tile.width!==w+2*pad||tile.height!==h+2*pad){
+            tile.width=w+2*pad;tile.height=h+2*pad
+          }
+          const ctx=tile.getContext('2d')
+          ctx.resetTransform()
+          ctx.clearRect(0,0,tile.width,tile.height)
+          ctx.translate(x+pad,y+pad)
+          ctx.scale(zoom,zoom)
+          ctx.rotate(angle)
+          crystal(ctx,surface(r,r),{...o,time:0,tilt:0,spark:0},.44)
+          patch={x,y,angle,key};signature=null
+          a=s=0;c=1
+        }
+        const tx=x-c*(patch.x+pad)+s*(patch.y+pad)
+        const ty=y-s*(patch.x+pad)-c*(patch.y+pad)
+        tile.style.width=100*tile.width/w+'%'
+        tile.style.height=100*tile.height/h+'%'
+        tile.style.transformOrigin='0 0'
+        tile.style.transform='translate3d('+100*tx/tile.width+'%,'+100*ty/tile.height+'%,0) rotate('+a+'rad)'
+        return tile
       }
       g.save()
       o.camera.apply(g)
@@ -367,6 +411,7 @@ export function crystalCoating(){
     const key=[r,shine,bloom,edge,tone,hot].join(',')
     const span=Math.ceil(r*3.12)
     if(key!==signature){
+      if(patch){tile.style.transformOrigin='';patch=null}
       tile.width=tile.height=span
       const ctx=tile.getContext('2d')
       ctx.translate(span/2,span/2)

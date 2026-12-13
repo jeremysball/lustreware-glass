@@ -51,8 +51,24 @@ Pinch or scroll around a point, then move the viewport with two fingers or Shift
 
 The camera in [glass-camera.mjs](../src/glass-camera.mjs) stores a normalized top-left corner and a scale. Use `focus(nextZoom, previousCentroid, nextCentroid)` to preserve the world point under the fingers while zooming and panning. The viewport stops at the scene bounds. Apply `camera.point(x, y)` to input before hit testing. Pass the camera in the material for native water. For Canvas 2D, apply the transform once before drawing and reset it before drawing fixed UI.
 
-Ink Tank samples the same evolving simulation through a smaller window. GPU normal estimation and ray-area derivatives use the window coordinates. The software close-up precomputes height derivatives per simulation cell and interpolates those before lighting at up to 390 × 844 in portrait. It uses the same resolution during a drag as after release. The rim cache rounds its sampling density upward in half-octaves. Beyond a 3072-pixel tile, the renderer draws the cropped coating directly. Ferroglass computes the visible part of the surface with a guard band for normals.
+Ink Tank samples the same evolving simulation through a smaller window. GPU normal estimation and ray-area derivatives use the window coordinates. The software close-up precomputes height derivatives per simulation cell and interpolates those before lighting at up to 390 × 844 in portrait. It uses the same resolution during a drag as after release. The rim cache rounds its sampling density upward in half-octaves. Beyond a 3072-pixel tile, the renderer caches a padded crop and refreshes it when the view leaves the crop or the material or scale changes. Ferroglass computes the visible part of the surface with a guard band for normals.
 
 The host keeps the high-quality lens path active above 1×. Procedural edges and vector facets are redrawn. Existing sky, light field, nacre and pigment textures have finite source resolution. Zoom cannot recover frequencies absent from those textures. The camera has a 12× limit.
 
 To repeat the 4× drag trial set `INK_ZOOM=4 INK_TANK=1` when running the trace command. The initial 4× prototype measured 92.1 ms median and 117 ms p95 on the same software machine. Caching the coating reduced this to 44.1 and 49.1 ms. Reusing height derivatives yielded 34.3 and 39.7 ms in one run, then 34.4 and 39.1 ms in a second. The final 1× recheck measured 16.5 and 19.6 ms. These timings apply to the default finish without fireworks or Overdrive.
+
+## Close-up lighting and motion
+
+A software close-up can split the visible rows across two to four module workers. Each worker reuses its input and output buffers. While a frame is in flight, the pool retains only the latest replacement. The host presents a complete water frame with its matching lens pose. Pause cancels obsolete work. Restricted browsers and callers without a presentation callback use synchronous lighting.
+
+At high zoom, both lighting paths trace fine bands along the pigment concentration field. These bands move with the simulated dye. They add visual contrast without increasing the physical grid resolution. Stillwater evaluates the visible portion of its sheets at the projected scale. Luminous lenses redraw fine reflections separately from the bloom.
+
+Run the drag trace above with `INK_ZOOM=4` or `INK_ZOOM=12`. Same software setup and default finish. Each pair below is the median and p95 time in milliseconds between water uploads.
+
+| Scale | daa48a4 | Updated run 1 | Updated run 2 |
+| --- | ---: | ---: | ---: |
+| 1× | 16.7 / 21.8 | 16.6 / 18.7 | — |
+| 4× | 35.6 / 40.0 | 18.9 / 38.4 | 17.6 / 31.9 |
+| 12× | 66.8 / 72.3 | 16.7 / 32.7 | 17.1 / 39.5 |
+
+A WebAssembly trial at 4× measured 39.0 / 44.1 and 38.9 / 43.7. The shipped version uses JavaScript. At 12×, the workers alone measured 49 / 59 before caching the cropped coating. Some long intervals remain during movement. Test physical presentation and touch response on target hardware separately.

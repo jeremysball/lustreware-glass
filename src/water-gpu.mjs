@@ -74,6 +74,14 @@ void main(){
   vec2 c=texture2D(pigment,floorUV).rg;
   vec2 fringe=fwidth(c)*6.;
   vec2 optical=(1.-exp(-c*2.1))*(.74+.26*cos(22.*c))+.38*min(fringe,vec2(.6));
+  if(span<.667){
+    // Pigment is the phase coordinate, so these finer bands move with
+    // the currents. Drop frequencies too dense for the output pixel.
+    vec2 peak=.5+.5*cos(96.*c+.87*sin(39.*c));
+    vec2 aa=1.-smoothstep(vec2(.045),vec2(.19),fringe);
+    vec2 sheen=.33*pow(peak,vec2(8.))-.042;
+    optical+=sqrt(optical)*sheen*aa*clamp((1./span-1.5)*.25,0.,1.);
+  }
   vec3 ink=red*optical.r+blue*optical.g;
   vec3 lamp=normalize(vec3(-.4,.32,1.));
   vec3 h=normalize(lamp+vec3(0.,0.,1.));

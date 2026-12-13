@@ -24,13 +24,15 @@ for(const kind of pressUrl?['chat']:water?['ink-tank']:['suspension','shutter-pe
   })
   await page.goto(pressUrl||'http://localhost/index.html#'+kind)
   await page.evaluate(()=>document.fonts.ready)
-  if(water&&process.env.INK_ZOOM==='4'){
+  if(water&&['4','12'].includes(process.env.INK_ZOOM)){
     await wait(800)
-    await page.evaluate(()=>{
+    await page.evaluate(zoom=>{
       const b=document.querySelector('#magnify')
       b.click()
       b.click()
-    })
+      if(zoom==='12'){b.click();b.click()}
+      if(b.textContent!==zoom+'×')throw Error('Unexpected zoom setting')
+    },process.env.INK_ZOOM)
     await wait(1000)
   }else await wait(water?1400:900)
   if(mode==='bench'&&!pressUrl){
