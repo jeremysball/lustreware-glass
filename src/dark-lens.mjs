@@ -51,7 +51,7 @@ function capture(cache, source, o, b) {
   return c
 }
 // A spectrum confined to the rim. The black spans separate the two grazing lights.
-function crystal(g, path, o) {
+function crystal(g, path, o, transmission = 0) {
   const { radius: r, time: t, tilt, bloom, shine, tone, edge, hot } = o
   const a = tilt * 0.23 + 0.1 * sin(t * 0.62)
   const paint = stops(g.createConicGradient(a, 0, 0), [
@@ -91,7 +91,10 @@ function crystal(g, path, o) {
     [1, '#040207a1'],
   ])
   g.fillStyle = shade
+  g.save()
+  g.globalAlpha *= 1-transmission
   g.fill(path)
+  g.restore()
   g.save()
   g.clip(path)
   g.globalCompositeOperation = 'lighter'
@@ -335,5 +338,30 @@ export function createDarkLens() {
     } finally {
       g.restore()
     }
+  }
+}
+
+// Cache the optical coating independently of the transmitted scene.
+// The water renderer has already refracted the light under this surface.
+export function crystalCoating(){
+  const tile=document.createElement('canvas')
+  let signature
+  return (g,o)=>{
+    const {radius:r,shine,bloom,edge,tone,hot,tilt,time}=o
+    const key=[r,shine,bloom,edge,tone,hot].join(',')
+    const span=Math.ceil(r*3.12)
+    if(key!==signature){
+      tile.width=tile.height=span
+      const ctx=tile.getContext('2d')
+      ctx.translate(span/2,span/2)
+      crystal(ctx,surface(r,r),{...o,time:0,tilt:0,spark:0},.44)
+      signature=key
+    }
+    if(!g)return tile
+    g.save()
+    g.translate(o.x,o.y)
+    g.rotate(.23*tilt+.10*sin(time*.62))
+    g.drawImage(tile,-span/2,-span/2)
+    g.restore()
   }
 }

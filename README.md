@@ -2,6 +2,8 @@
 
 A dependency-free Canvas 2D lens for sharp, functional controls over matte content. The lens bends actual pixels from an existing scene; it does not blur a CSS box, tint an opaque plate, or claim to be Apple's private renderer.
 
+[Ink Tank](docs/ink-tank.md) adds WebGL2 water, two advected pigments, and a Canvas 2D fallback. Its vendored shaders and upstream revisions are listed in [NOTICE.md](NOTICE.md).
+
 **Run the example:** serve this folder with `python3 -m http.server 8000`, then open `http://localhost:8000/examples/`. It needs no install, network assets, account, or audio permissions. **Test:** `node --test tests/*.test.mjs`.
 
 ```js

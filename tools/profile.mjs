@@ -6,13 +6,15 @@ import {resolve,sep} from 'node:path'
 import {spawnSync} from 'node:child_process'
 const [root,mode='bench']=process.argv.slice(2)
 const dir=resolve(root)
+const water=!!process.env.INK_TANK
+if(water&&mode==='bench')throw Error('Ink Tank needs trace or record')
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'})
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 const pct=(list,p)=>Number([...list].sort((a,b)=>a-b)[Math.floor(list.length*p)]?.toFixed(2))
 const stats=list=>[pct(list,.5),pct(list,.95),list.length]
 const pressUrl=process.env.CHAT_URL
 try{
-for(const kind of pressUrl?['chat']:['suspension','shutter-pearls','cold-press']){
+for(const kind of pressUrl?['chat']:water?['ink-tank']:['suspension','shutter-pearls','cold-press']){
   const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:mode==='record'?1:2,serviceWorkers:'block'})
   page.on('pageerror',e=>console.error(e.message))
   if(!pressUrl)await page.route('http://localhost/**',async r=>{
@@ -22,7 +24,7 @@ for(const kind of pressUrl?['chat']:['suspension','shutter-pearls','cold-press']
   })
   await page.goto(pressUrl||'http://localhost/index.html#'+kind)
   await page.evaluate(()=>document.fonts.ready)
-  await wait(900)
+  await wait(water?1400:900)
   if(mode==='bench'&&!pressUrl){
     const timings=await page.evaluate(async kind=>{
       const {drawFracture}=await import('./glass/fracture.mjs')
@@ -77,6 +79,22 @@ for(const kind of pressUrl?['chat']:['suspension','shutter-pearls','cold-press']
   const metrics=async()=>Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m=>[m.name,m.value]))
   const before=mode==='trace'?await metrics():{}
   await wait(250)
+  if(water&&mode==='trace')await page.evaluate(()=>{
+    // Count frames doing the actual main-canvas or live surface render.
+    window.inkDraws=[]
+    const surface=document.querySelector(".water canvas")
+    const original=CanvasRenderingContext2D.prototype.drawImage
+    CanvasRenderingContext2D.prototype.drawImage=function(...args){
+      if(!surface&&this.canvas.id==='view'&&args[1]===0&&args[2]===0)
+        window.inkDraws.push(performance.now())
+      return original.apply(this,args)
+    }
+    const put=CanvasRenderingContext2D.prototype.putImageData
+    CanvasRenderingContext2D.prototype.putImageData=function(...args){
+      if(this.canvas===surface)window.inkDraws.push(performance.now())
+      return put.apply(this,args)
+    }
+  })
   await page.mouse.down()
   if(isPress){
     await wait(610)
@@ -86,16 +104,22 @@ for(const kind of pressUrl?['chat']:['suspension','shutter-pearls','cold-press']
     for(let j=1;j<=55;j++){
       const a=j/55
       const u=kind==='suspension'?a:Math.sin(a*5.4)
-      await page.mouse.move(x+130*u,y+(kind==='suspension'?72*a:40*Math.sin(a*4)))
+      if(water)await page.mouse.move(x+108*u,y+88*Math.sin(a*7))
+      else await page.mouse.move(x+130*u,y+(kind==='suspension'?72*a:40*Math.sin(a*4)))
       await wait(Math.max(0,start+1100*a-Date.now()))
     }
   }
   await page.mouse.up()
+  if(water&&mode==='trace'){
+    const stamps=await page.evaluate(()=>window.inkDraws)
+    const gaps=stamps.slice(1).map((n,i)=>n-stamps[i])
+    if(gaps.length)console.log('Software drag draw gaps (ms)',stats(gaps))
+  }
   if(pressUrl){
     await page.getByRole('button',{name:'Tune glass'}).click()
     await page.getByText('Preview reply',{exact:true}).click()
   }
-  await wait(isPress?1790:940)
+  await wait(water?1350:isPress?1790:940)
   if(mode==='record'){
     await cdp.send('Page.stopScreencast')
     const frames=[]
