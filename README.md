@@ -154,3 +154,23 @@ as properties. Listen for `lw-glass-change` (finish, bloom, motion,
 intensity) and `lw-glass-preview` (toggle). Storage, theme, preview
 timing and model lifecycle belong to the host. WebLLM is the reference
 integration. The picker accepts --text, --muted, --reading and --mono.
+
+### Overdrive
+
+Import `createOverdrive`, `MOTION`, `COLOR`, `GLASS` and `ALL` from
+`src/overdrive.mjs`. Keep one painter per lens. Redraw the clean base each
+frame before invoking it. The mode mask is zero by default and can combine
+any independent passes with bitwise OR. The Lit picker emits it as `drive`
+in the tuning payload. Its active colors use --text and --page.
+
+    const finish = createOverdrive()
+    finish(ctx, {mode: COLOR | GLASS, x, y, radius, time,
+      pair: ['#1745ff','#00ffcb']})
+
+Coordinates are in backing pixels. Pass a pair of six-digit hex colors,
+a radius, an optional capsule aspect ratio, and a horizontal half-span
+in radii. Compact hosts can set small. Glass uses a reusable canvas to
+resample just the local bevel. Keep controls and status outside the pass.
+Motion requires a visible host clock in seconds. Freeze the clock for
+reduced motion, pause playback when hidden, and offer an off control.
+No automatic timers or global event handlers are installed.
