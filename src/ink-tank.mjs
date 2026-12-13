@@ -42,7 +42,7 @@ export function createInkTank(w,h,tiny=false,backend='auto'){
         Math.max(-.085,Math.min(.085,(x-previous[i])*(i?h:w)/Math.min(w,h))):0)
       last=t;previous=point;contact=p.drop
       const {tone,edge}=m.colors||world
-      solver.draw({point,motion,impact,dt,time:t,
+      solver.draw({camera:glass?m.camera:null,point,motion,impact,dt,time:t,
         red:rgb(tone),blue:rgb(edge),radius:glass?p.r/Math.min(w,h):0,
         shine:m.shine??1,bloom:m.bloom??1,bend:m.refraction??1})
       return solver.canvas

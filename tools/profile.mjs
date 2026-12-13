@@ -24,7 +24,15 @@ for(const kind of pressUrl?['chat']:water?['ink-tank']:['suspension','shutter-pe
   })
   await page.goto(pressUrl||'http://localhost/index.html#'+kind)
   await page.evaluate(()=>document.fonts.ready)
-  await wait(water?1400:900)
+  if(water&&process.env.INK_ZOOM==='4'){
+    await wait(800)
+    await page.evaluate(()=>{
+      const b=document.querySelector('#magnify')
+      b.click()
+      b.click()
+    })
+    await wait(1000)
+  }else await wait(water?1400:900)
   if(mode==='bench'&&!pressUrl){
     const timings=await page.evaluate(async kind=>{
       const {drawFracture}=await import('./glass/fracture.mjs')

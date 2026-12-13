@@ -5,7 +5,7 @@ import {cpuTank, dimensions, seed} from '../src/water-state.mjs'
 function fixture(){
   let pixels
   const canvas={getContext:()=>({
-    createImageData:(w,h)=>({data:new Uint8ClampedArray(4*w*h)}),
+    createImageData:(w,h)=>({width:w,height:h,data:new Uint8ClampedArray(4*w*h)}),
     putImageData:frame=>{pixels=frame.data.slice()},
   })}
   const tank=cpuTank(canvas,128,180,true)
@@ -69,4 +69,15 @@ test('after release, a drop propagates and opposing drags leave distinct wakes',
     if(x*x+y*y>81)outside+=Math.abs(a[i+2]-b[i+2])
   }
   assert.ok(outside>1000)
+})
+
+test('a close-up shades a moving window without mutating paused water',()=>{
+  const draw=fixture()
+  const before=draw()
+  const camera={zoom:4,left:.25,top:.375}
+  const focus=draw({camera})
+  const pan=draw({camera:{...camera,left:.55}})
+  assert.ok(difference(focus,pan)>10000)
+  assert.deepEqual(focus,draw({camera}))
+  assert.deepEqual(before,draw())
 })

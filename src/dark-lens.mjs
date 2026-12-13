@@ -319,7 +319,7 @@ export function createDarkLens() {
     const path = surface(r, b)
     g.save()
     try {
-      g.resetTransform()
+      if(!o.camera)g.resetTransform()
       g.translate(x, y)
       g.globalCompositeOperation = 'source-over'
       g.save()
@@ -348,6 +348,22 @@ export function crystalCoating(){
   let signature
   return (g,o)=>{
     const {radius:r,shine,bloom,edge,tone,hot,tilt,time}=o
+    if(o.camera?.zoom>1){
+      // Clip to the display, even at very high magnification.
+      if(!g){
+        if(tile.width!==o.width||tile.height!==o.height){
+          tile.width=o.width;tile.height=o.height;signature=null
+        }
+        g=tile.getContext('2d')
+        g.clearRect(0,0,tile.width,tile.height)
+      }
+      g.save()
+      o.camera.apply(g)
+      g.translate(o.x,o.y)
+      crystal(g,surface(r,r),o,.44)
+      g.restore()
+      return tile
+    }
     const key=[r,shine,bloom,edge,tone,hot].join(',')
     const span=Math.ceil(r*3.12)
     if(key!==signature){

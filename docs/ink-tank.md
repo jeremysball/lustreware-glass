@@ -44,3 +44,15 @@ Chromium 158 on the Linux coding workspace with software graphics, 390 × 844 CS
 | Live water, run 2 | 130 | 16.7 ms | 22.5 ms |
 
 These are software draw intervals. They do not measure physical display presentation or phone input latency. Separate runs forced WebGL2 on SwiftShader for visual checks, interaction and context loss. No hardware GPU timing was available. The host caps idle animation at approximately 30 Hz.
+
+## Whole-scene zoom
+
+Pinch or scroll around a point, then move the viewport with two fingers or Shift-drag. The magnification button steps through 1×, 2×, 4×, 8× and 12×. Plus and minus adjust the scale. Zero resets the camera. Home also resets the object. Changing scenes returns the camera to 1×.
+
+The camera in [glass-camera.mjs](../src/glass-camera.mjs) stores a normalized top-left corner and a scale. Use `focus(nextZoom, previousCentroid, nextCentroid)` to preserve the world point under the fingers while zooming and panning. The viewport stops at the scene bounds. Apply `camera.point(x, y)` to input before hit testing. Pass the camera in the material for native water. For Canvas 2D, apply the transform once before drawing and reset it before drawing fixed UI.
+
+Ink Tank samples the same evolving simulation through a smaller window. GPU normal estimation and ray-area derivatives use the window coordinates. The software close-up precomputes height derivatives per simulation cell and interpolates those before lighting at up to 390 × 844 in portrait. It uses the same resolution during a drag as after release. The rim cache rounds its sampling density upward in half-octaves. Beyond a 3072-pixel tile, the renderer draws the cropped coating directly. Ferroglass computes the visible part of the surface with a guard band for normals.
+
+The host keeps the high-quality lens path active above 1×. Procedural edges and vector facets are redrawn. Existing sky, light field, nacre and pigment textures have finite source resolution. Zoom cannot recover frequencies absent from those textures. The camera has a 12× limit.
+
+To repeat the 4× drag trial set `INK_ZOOM=4 INK_TANK=1` when running the trace command. The initial 4× prototype measured 92.1 ms median and 117 ms p95 on the same software machine. Caching the coating reduced this to 44.1 and 49.1 ms. Reusing height derivatives yielded 34.3 and 39.7 ms in one run, then 34.4 and 39.1 ms in a second. The final 1× recheck measured 16.5 and 19.6 ms. These timings apply to the default finish without fireworks or Overdrive.

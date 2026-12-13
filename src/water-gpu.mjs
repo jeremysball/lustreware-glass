@@ -48,15 +48,18 @@ void main(){
 }`
 const shade=common+`
 uniform sampler2D pigment;
+uniform vec2 origin;
+uniform float span;
 uniform vec2 delta;
 uniform vec3 red,blue;
 uniform float radius,bend,shine,bloom;
 void main(){
-  vec2 d=offset(point);
+  vec2 view=origin+vUv*span;
+  vec2 d=(view-point)*size;
   float dist=length(d);
   float r=dist/max(.0001,radius);
   float mask=1.-smoothstep(.96,1.,r);
-  vec2 uv=vUv-d/size*(.22+.28*pow(min(r,1.),6.))*mask*bend;
+  vec2 uv=view-d/size*(.22+.28*pow(min(r,1.),6.))*mask*bend;
   vec2 dx=vec2(delta.x,0.),dy=vec2(0.,delta.y);
   float left=texture2D(field,uv-dx).x,right=texture2D(field,uv+dx).x;
   float top=texture2D(field,uv+dy).x,bottom=texture2D(field,uv-dy).x;
@@ -67,7 +70,7 @@ void main(){
   // Area compression of the projected rays concentrates the light.
   vec2 u=dFdx(floorUV),v=dFdy(floorUV);
   float area=abs(u.x*v.y-u.y*v.x);
-  float focus=clamp(abs(dFdx(vUv.x)*dFdy(vUv.y))/max(1.e-10,area),.32,4.);
+  float focus=clamp(abs(dFdx(view.x)*dFdy(view.y))/max(1.e-10,area),.32,4.);
   vec2 c=texture2D(pigment,floorUV).rg;
   vec2 fringe=fwidth(c)*6.;
   vec2 optical=(1.-exp(-c*2.1))*(.74+.26*cos(22.*c))+.38*min(fringe,vec2(.6));
@@ -81,7 +84,7 @@ void main(){
   float strips=exp(-2100.*(a-.145)*(a-.145))+.6*exp(-3200.*(a+.19)*(a+.19));
   float fresnel=.0204+.9796*pow(1.-normal.z,5.);
   float glint=spec*(fresnel*31.+.24)*shine;
-  vec2 q=offset(vec2(.5,.59));
+  vec2 q=(view-vec2(.5,.59))*size;
   float fade=exp(-.94*q.x*q.x-3.7*q.y*q.y);
   vec3 rgb=ink*(.86+.44*focus+.23*bloom)+
      vec3(.63,.87,1.)*(glint+.68*shine*strips+.19*max(0.,focus-1.)*shine);
@@ -224,7 +227,9 @@ export function gpuTank(canvas,w,h,forceGPU=false){
           carry--
         }
       }
-      run('shade',screen,{...arg,field:water,pigment:ink})
+      const span=1/(o.camera?.zoom||1)
+      const origin=o.camera?[o.camera.left,1-o.camera.top-span]:[0,0]
+      run('shade',screen,{...arg,field:water,pigment:ink,origin,span})
     }}
   }catch(error){dispose();throw error}
 }

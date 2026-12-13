@@ -423,7 +423,7 @@ function shutter(g,s,t,p,material){
 }
 const mirrors=new WeakMap()
 // Self-blits can force a snapshot of the full destination for each strip.
-function reflection(source,width,height,bottom){
+function reflection(source,width,height,bottom,camera){
   let mirror=mirrors.get(source)
   if(!mirror){
     mirror=source.ownerDocument?.createElement('canvas')??new OffscreenCanvas(width,height)
@@ -431,8 +431,13 @@ function reflection(source,width,height,bottom){
   }
   if(mirror.width!==width)mirror.width=width
   if(mirror.height!==height)mirror.height=height
-  mirror.getContext('2d',{alpha:false,willReadFrequently:true})
-    .drawImage(source,0,bottom-height,width,height,0,0,width,height)
+  const copy=mirror.getContext('2d',{alpha:false,willReadFrequently:true})
+  if(camera?.zoom>1){
+    const {zoom,left,top}=camera
+    copy.clearRect(0,0,width,height)
+    copy.drawImage(source,-left*width*zoom,(bottom-height-top*source.height)*zoom,
+      width*zoom,height*zoom,0,0,width,height)
+  }else copy.drawImage(source,0,bottom-height,width,height,0,0,width,height)
   return mirror
 }
 export function drawFracture(g,kind,time,p,material={}){
@@ -473,7 +478,7 @@ export function drawFracture(g,kind,time,p,material={}){
   g.save()
   const y=Math.floor(floor)
   g.fillStyle='#010309';g.fillRect(0,y,w,h-y)
-  const lake=reflection(g.canvas,w,Math.ceil(s*.57)+5,y)
+  const lake=reflection(g.canvas,w,Math.ceil(s*.57)+5,y,material.camera)
   for(let i=0;i<75;i++){
     const z=i/75,dy=z*z*s*.20
     g.globalAlpha=.82*(1-z)**1.2*(.35+.65*cos(i*81+t)**2)

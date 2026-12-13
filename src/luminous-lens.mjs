@@ -298,7 +298,7 @@ export function createLuminousLens() {
     }
     const pulse = 0.5 + 0.5 * sin(t * 1.35)
     g.save()
-    g.resetTransform()
+    if(!options.camera)g.resetTransform()
     g.globalCompositeOperation = 'lighter'
     const light = tone
     glow(
