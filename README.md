@@ -194,3 +194,14 @@ Pass normalized x and y for the time scrubber. For suspension use
 returned anchor and signed pullX and pullY in units of the shorter scene
 span. The host advances time and restores the pull on release. The shutter
 evaluates a procedural ribbon at multiple timestamps. It stores no video.
+
+For inertia, keep one pose per surface. Call
+`advanceGlass(kind, pose, secondsSinceFrame, held)` before drawing.
+Set the pull target relative to the selected shard's current displacement.
+Pass `pose.motion?.nodes` as the third argument to `nearestFacet` to
+re-grab a moving shard. While scrubbing, set `pose.x` and `pose.y`
+from the pointer. On release the rail updates them until it stops.
+For a tap set `pose.motion.rail.aim = true` until the rail settles.
+For press set `pressure` between 0 and 1 and `touch` between −.5 and .5
+relative to the center. Delete `pose.motion` for a reset or static rendering.
+See [renderer profiles and controls](docs/kinetics.md).
