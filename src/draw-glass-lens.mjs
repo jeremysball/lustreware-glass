@@ -3,8 +3,9 @@
  * Geometry is in CSS pixels; source ImageData and destination share backing-pixel
  * alignment. This does not clear the canvas, change transforms, or draw UI.
  */
+import { detail } from './neural-detail.mjs'
 const integrals=new WeakMap();
-export function drawGlassLens(ctx,source,{x,y,width,height,pixelRatio=1,mode='refractive',shape='plate',edge='legacy',reflection=null,tint=null,support=1,refraction=1}){
+export function drawGlassLens(ctx,source,{x,y,width,height,pixelRatio=1,mode='refractive',shape='plate',edge='legacy',reflection=null,tint=null,support=1,refraction=1,detailMode='classic'}){
   if (![x,y,width,height,pixelRatio].every(Number.isFinite) || width<=0 || height<=0 || pixelRatio<=0)
     throw new RangeError('Lens geometry and pixel ratio must be finite with positive dimensions and scale');
   if(!Number.isFinite(refraction)||refraction<0||refraction>2)
@@ -14,6 +15,9 @@ export function drawGlassLens(ctx,source,{x,y,width,height,pixelRatio=1,mode='re
   if (edge!=='legacy' && edge!=='smooth') throw new RangeError('Unknown glass lens edge');
   if (reflection && (reflection.length!==3 || !Array.from(reflection).every(c=>Number.isFinite(c)&&c>=0&&c<=255)))
     throw new RangeError('Reflection must be an RGB triple');
+  if (!['classic','native','neural'].includes(detailMode))
+    throw new RangeError('Unknown lens detail mode');
+  const neural = detailMode==='neural' && mode!=='solid' && refraction>0;
   const smooth=edge==='smooth';
   const sw=source.width,sh=source.height,src=source.data;
   if (!Number.isSafeInteger(sw)||!Number.isSafeInteger(sh)||sw<1||sh<1||src?.length!==sw*sh*4)
@@ -89,10 +93,14 @@ export function drawGlassLens(ctx,source,{x,y,width,height,pixelRatio=1,mode='re
       k0=row+i0*4;k1=row+i1*4;p0=(py*sw+i0)*3;p1=(py*sw+i1)*3;
       inv=bb>aa?1/(bb-aa):0;
     }
+    // Do not sharpen the minified bevel or sample beyond the capture.
+    const enhance = neural && depth>10 && px>0 && py>0 && px+2<sw && py+2<sh;
+    const strength = enhance ? Math.min(1,(depth-10)/6,refraction*1.8) : 0;
     const rim=smooth?Math.exp(-((depth-1.35)**2)/2.7):Math.max(0,1-Math.abs(d-.72)/.9);
     for(let c=0;c<3;c++){
       let base=solid?(c===0?57:c===1?63:56):
         (1-fy)*(src[p+c]*(1-fx)+src[p+c+sx]*fx)+fy*(src[p+c+sy]*(1-fx)+src[p+c+sy+sx]*fx);
+      if (enhance) base += strength * detail(src,p+c,stride,fx,fy);
       if(inv){
         const blend=Math.min(1,footprint*.45);
         const j0=k0+c,j1=k1+c, q0=p0+c,q1=p1+c;

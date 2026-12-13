@@ -118,3 +118,20 @@ Ferroglass uses finite differences on a changing height field to reflect
 strip lights. Use tilt from −1 to 1, spark from 0 to 1, nonnegative shine,
 bloom and refraction, and six-digit hex tone and edge colors. Fast mode caps
 the working tile at 232 pixels per side. Pause at full quality for inspection.
+
+### Magnified detail
+
+Pass `detailMode` to either sampled finish. The default `classic` preserves
+the previous sampling caps. `native` retains up to 768 backing pixels across
+a resting lens or 256 in fast mode. `neural` uses those same caps and
+reconstructs detail at the fractional source coordinates *during* refraction.
+The displacement, coverage and optical rim stay independent of reconstruction.
+Bump the source revision for any scene change. The detail mode is a cache key.
+
+The 3-input, 6-unit residual network uses local differences, with mirrored
+polarity and a 33³ lookup table compiled lazily on first use. No weights
+download, WebGPU or inference engine. Reproduce weights with NumPy and
+`OPENBLAS_NUM_THREADS=1 python tools/train-detail.py`. The shipped approximation
+is tested on a separate set of synthetic highlights via
+`node --test tests/neural-detail.test.mjs`. This measures reconstruction of
+known signals, not photos or device speed. Watch fine lettering for halos.

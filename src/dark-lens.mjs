@@ -23,9 +23,10 @@ function surface(r, b) {
 }
 function capture(cache, source, o, b) {
   const { x, y, radius: r, fast, refraction, revision } = o
-  const key = [x, y, r, b, fast, refraction, revision, source.width, source.height].join('|')
+  const key = [x, y, r, b, fast, refraction, revision, o.detailMode, source.width, source.height].join('|')
   if (cache.key === key && cache.source === source) return cache.image
-  const width = max(2, 2 * ceil(min(r, fast ? 92 : 255))),
+  const cap = o.detailMode === 'classic' ? (fast ? 92 : 255) : (fast ? 128 : 384)
+  const width = max(2, 2 * ceil(min(r, cap))),
     height = 2 * ceil((width * b) / (2 * r))
   const c = cache.image ?? document.createElement('canvas')
   if (c.width !== width || c.height !== height) {
@@ -44,6 +45,7 @@ function capture(cache, source, o, b) {
     shape: b === r ? 'round' : 'capsule',
     edge: 'smooth',
     refraction,
+    detailMode: o.detailMode,
   })
   Object.assign(cache, { key, source, image: c })
   return c
@@ -271,6 +273,7 @@ export function createDarkLens() {
       hot: '#ffbc5c',
       bloom: 1,
       refraction: 1,
+      detailMode: 'classic',
       shine: 1,
       tilt: 0,
       spark: 0,
