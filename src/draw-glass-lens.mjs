@@ -4,9 +4,11 @@
  * alignment. This does not clear the canvas, change transforms, or draw UI.
  */
 const integrals=new WeakMap();
-export function drawGlassLens(ctx,source,{x,y,width,height,pixelRatio=1,mode='refractive',shape='plate',edge='legacy',reflection=null,tint=null,support=1}){
+export function drawGlassLens(ctx,source,{x,y,width,height,pixelRatio=1,mode='refractive',shape='plate',edge='legacy',reflection=null,tint=null,support=1,refraction=1}){
   if (![x,y,width,height,pixelRatio].every(Number.isFinite) || width<=0 || height<=0 || pixelRatio<=0)
     throw new RangeError('Lens geometry and pixel ratio must be finite with positive dimensions and scale');
+  if(!Number.isFinite(refraction)||refraction<0||refraction>2)
+    throw new RangeError('Expected refraction between 0 and 2');
   if (mode!=='refractive' && mode!=='solid') throw new RangeError('Unknown glass lens mode');
   if (!['plate','capsule','round'].includes(shape)) throw new RangeError('Unknown glass lens shape');
   if (edge!=='legacy' && edge!=='smooth') throw new RangeError('Unknown glass lens edge');
@@ -53,7 +55,7 @@ export function drawGlassLens(ctx,source,{x,y,width,height,pixelRatio=1,mode='re
     if(!coverage)continue;
     const depth=Math.max(0,d),idx=4*(j*w+i),bevel=Math.exp(-depth/7);
     const decay=Math.exp(-depth/2.7),profile=.18+.42*bevel;
-    const power=(1-decay)*profile;
+    const power=(1-decay)*profile*refraction;
     const u=Math.min(maxU,Math.max(0,(cx+x*(1-power))*ratio-.5));
     const v=Math.min(maxV,Math.max(0,(cy+y*(1-power))*ratio-.5));
     const px=Math.floor(u),py=Math.floor(v),fx=u-px,fy=v-py;
@@ -73,7 +75,7 @@ export function drawGlassLens(ctx,source,{x,y,width,height,pixelRatio=1,mode='re
     // Broader lobe reduces a single subpixel going highlight → black → highlight.
     // A strong bevel can map a single pixel across several fine bars in the source.
     // Integrate only that undersampled horizontal footprint; leave the rim and flat lens alone.
-    const slope=depth<9&&nx>0?decay/2.7*profile-(1-decay)*.42*bevel/7:0;
+    const slope=depth<9&&nx>0?(decay/2.7*profile-(1-decay)*.42*bevel/7)*refraction:0;
     const stretch=Math.abs(1-power+Math.abs(x)*slope*nx);
     const footprint=smooth&&!solid?Math.min(7,Math.max(0,stretch-1.15)):0;
     // Reuse tap coordinates and fractions across RGB; allocate nothing for the flat lens.

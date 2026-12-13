@@ -24,3 +24,70 @@ drawGlassLens(targetCtx, snapshot, {
 - `examples/transport-density.mjs` is a separately maintained study, not part of the stable API. It explores neutral internal scattering at the face while leaving the bevel clear; its `face: {amount, body}` option is deliberately not in the library. Try it using the demonstration selector. No tint or layout default changed in the original application.
 
 See [evidence](docs/evidence.md) and the [Lustreware Glass skill](skills/lustreware-glass/SKILL.md). Source attribution and redistribution status are in [NOTICE.md](NOTICE.md).
+
+## Light on round glass
+
+Use the optional luminous lens for a bright edge, two internal reflections and
+a traveling highlight. The matte source stays separate from the output.
+
+```js
+import {createLuminousLens} from './src/luminous-lens.mjs'
+
+const lens = createLuminousLens()
+function paint(ctx, sceneCanvas, x, y, timeSeconds, revision) {
+  ctx.drawImage(sceneCanvas, 0, 0)
+  lens(ctx, sceneCanvas, {
+    x, y, radius: 90, time: timeSeconds, revision,
+    tone: '#ff208e', edge: '#9034ff', hot: '#ff895d',
+    refraction: 1, bloom: 1, shine: 1
+  })
+}
+```
+
+- Allocate one renderer per loupe. It caches the raster and specular rim.
+  Pass two same-size, origin-clean browser canvases. Center and radius use
+  backing pixels. Multiply CSS coordinates by the device scale.
+- Increment `revision` when the source pixels change in place. Set `fast`
+  during drags or animated sampling to cap the pixel pass at 168 px. Restore
+  full quality when the content settles. The rim stays at output resolution.
+- `refraction` scales both displacement and the sampling footprint from 0
+  through 2. Zero keeps source positions, with surface shading intact.
+  This option works on the base renderer too. Its default of 1 preserves
+  existing pixels. The base renderer never adds bloom.
+- `bloom` controls emission from 0 to 1.8. `shine` scales specular highlights
+  from 0 to 1. Both default to 1. Colors are six-digit hex. `angle` rotates
+  the glints in radians. Decay `spark` from 1 to 0 for a release glint.
+- The host owns time and scheduling. For still glass hold time constant
+  and leave spark at zero. Keep labels and focus indicators outside this pass.
+
+Run `node --test tests/*.test.mjs` for the pixel regressions. The
+[Afterlight study](https://lustreware-afterlight.jeremyball898.chatgpt.site/)
+uses this renderer with lights and reflections in an animated landscape.
+
+## Black crystal and liquid glass
+
+Both finishes call `drawGlassLens` on the matte pixels. The crystal confines
+color to a thin bevel. The liquid finish keeps the top dark and draws moving
+light through the middle of a clear, rounded capsule.
+
+```js
+import { createDarkLens } from './src/dark-lens.mjs'
+
+const render = createDarkLens()
+function draw(ctx, scene, time, tilt, revision) {
+  ctx.drawImage(scene, 0, 0)
+  render(ctx, scene, {
+    x: 180, y: 140, radius: 90, finish: 'liquid',
+    time, tilt, revision, refraction: 1, shine: 1, bloom: 1,
+    edge: '#26bbff', tone: '#ff655b', hot: '#ffbc63'
+  })
+}
+```
+
+Use one renderer per lens. The canvas requirements, units and `fast` option
+match the luminous lens. The default finish is `crystal`. The `liquid`
+capsule has half-height 0.755 times its radius. Pass a signed `tilt` between
+−1 and 1 for movement, and `spark` between 0 and 1 for a release pulse.
+Hold time, tilt and spark constant for a still image. The moving light reuses
+the sampled scene. Change `revision` when the underlying image changes.
+The module uses browser Canvas 2D, Path2D.roundRect and conic gradients.
