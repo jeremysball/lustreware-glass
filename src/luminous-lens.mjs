@@ -49,7 +49,8 @@ function grade(g, x, y, r, stops) {
 }
 function optic(scene, x, y, r, fast) {
   // Downsample only the sampling pass. Keep the polished contours at display resolution.
-  const size = Math.ceil(min(fast ? 168 : 460, r * 2) * 0.5) * 2
+  const cap = scene.detailMode === 'classic' ? (fast ? 168 : 460) : (fast ? 256 : 768)
+  const size = Math.ceil(min(cap, r * 2) * 0.5) * 2
   const c = scene.sample?.width === size ? scene.sample : sheet(size, size),
     context = c.getContext('2d', { willReadFrequently: true })
   scene.sample = c
@@ -64,6 +65,7 @@ function optic(scene, x, y, r, fast) {
     shape: 'round',
     edge: 'smooth',
     refraction: scene.refraction,
+    detailMode: scene.detailMode,
     reflection: [244, 237, 255],
   })
   return c
@@ -221,6 +223,7 @@ export function createLuminousLens() {
       y,
       radius: r,
       refraction = 1,
+      detailMode = 'classic',
       bloom = 1,
       shine = 1,
       tone = '#ff208e',
@@ -267,6 +270,7 @@ export function createLuminousLens() {
       cache.key !== key ||
       cache.x !== x ||
       cache.y !== y ||
+      cache.detailMode !== detailMode ||
       cache.refraction !== refraction ||
       cache.fast !== fast
     ) {
@@ -280,6 +284,7 @@ export function createLuminousLens() {
         edge,
         hot,
         refraction,
+        detailMode,
         shine,
         bloom,
         fast,

@@ -122,3 +122,9 @@ test('moving lights reuse the bevel but refresh the refracted scene', () => {
     else globalThis.document = saved
   }
 })
+test('neural detail bypasses zero power and keeps linear fields intact', () => {
+  assert.throws(()=>render({detailMode:'invalid'}), RangeError)
+  for (const refraction of [0,1,2]) {
+    assert.deepEqual(render({refraction, detailMode:'neural'}),render({refraction}))
+  }
+})

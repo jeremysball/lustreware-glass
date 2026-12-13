@@ -91,3 +91,106 @@ capsule has half-height 0.755 times its radius. Pass a signed `tilt` between
 Hold time, tilt and spark constant for a still image. The moving light reuses
 the sampled scene. Change `revision` when the underlying image changes.
 The module uses browser Canvas 2D, Path2D.roundRect and conic gradients.
+
+## Model activity and Ferroglass
+
+These two Canvas 2D renderers draw onto the current surface without a backdrop
+image. Create one instance per object to reuse its buffers. Supply time in
+seconds and positions and radii in drawing coordinates.
+
+```js
+import { createActivityGlass } from './src/activity-glass.mjs'
+import { createFerroglass } from './src/ferroglass.mjs'
+
+const activity = createActivityGlass()
+const metal = createFerroglass()
+activity(ctx, { x: 24, y: 24, radius: 21, time: 2, phase: 'loading', progress: .6 })
+metal(ctx, { x: 240, y: 240, radius: 140, time: 2, fast: true })
+```
+
+The activity face accepts idle, loading, processing, generating and complete.
+Pass progress from 0 to 1 when known, otherwise null. Drive energy from 0 to 1
+with new output. The host decides when to animate or freeze the image.
+Use interior mode to composite pigment inside a larger lens. The standalone
+activity file also ships in WebLLM. It has no dependency on the sampled lenses.
+
+Ferroglass uses finite differences on a changing height field to reflect
+strip lights. Use tilt from −1 to 1, spark from 0 to 1, nonnegative shine,
+bloom and refraction, and six-digit hex tone and edge colors. Fast mode caps
+the working tile at 232 pixels per side. Pause at full quality for inspection.
+
+### Magnified detail
+
+Pass `detailMode` to either sampled finish. The default `classic` preserves
+the previous sampling caps. `native` retains up to 768 backing pixels across
+a resting lens or 256 in fast mode. `neural` uses those same caps and
+reconstructs detail at the fractional source coordinates *during* refraction.
+The displacement, coverage and optical rim stay independent of reconstruction.
+Bump the source revision for any scene change. The detail mode is a cache key.
+
+The 3-input, 6-unit residual network uses local differences, with mirrored
+polarity and a 33³ lookup table compiled lazily on first use. No weights
+download, WebGPU or inference engine. Reproduce weights with NumPy and
+`OPENBLAS_NUM_THREADS=1 python tools/train-detail.py`. The shipped approximation
+is tested on a separate set of synthetic highlights via
+`node --test tests/neural-detail.test.mjs`. This measures reconstruction of
+known signals, not photos or device speed. Watch fine lettering for halos.
+
+### Model finishes and controls
+
+Use `createModelFinish()` from `src/model-finishes.mjs` once per lens.
+Call the returned painter with a Canvas 2D context and a frame object.
+Supply `x`, `y`, `radius` in backing pixels. Set `small` for a docked icon.
+Choose `finish` from undertow, eclipse and echo. The host clears the canvas
+and supplies phase, time in seconds, progress (0–1 or null), tilt (−1 to 1),
+energy (0–1), bloom (0–1.5), intensity (.25–1.5) and recent output ages
+in seconds. No prompt or answer content is needed. Use a zero clock, empty
+ages, zero tilt and zero energy for reduced motion. Keep a text status.
+
+Import `components/model-glass-picker.ts` in a bundler with Lit 3 and
+Web Awesome 3 to register `<lw-model-glass>`. Its original choice is the
+host renderer. Set finish, tuning (percentage levels), busy and preview
+as properties. Listen for `lw-glass-change` (finish, bloom, motion,
+intensity) and `lw-glass-preview` (toggle). Storage, theme, preview
+timing and model lifecycle belong to the host. WebLLM is the reference
+integration. The picker accepts --text, --muted, --reading and --mono.
+
+### Overdrive
+
+Import `createOverdrive`, `MOTION`, `COLOR`, `GLASS` and `ALL` from
+`src/overdrive.mjs`. Keep one painter per lens. Redraw the clean base each
+frame before invoking it. The mode mask is zero by default and can combine
+any independent passes with bitwise OR. The Lit picker emits it as `drive`
+in the tuning payload. Its active colors use --text and --page.
+
+    const finish = createOverdrive()
+    finish(ctx, {mode: COLOR | GLASS, x, y, radius, time,
+      pair: ['#1745ff','#00ffcb']})
+
+Coordinates are in backing pixels. Pass a pair of six-digit hex colors,
+a radius, an optional capsule aspect ratio, and a horizontal half-span
+in radii. Compact hosts can set small. Glass uses a reusable canvas to
+resample just the local bevel. Keep controls and status outside the pass.
+Motion requires a visible host clock in seconds. Freeze the clock for
+reduced motion, pause playback when hidden, and offer an off control.
+No automatic timers or global event handlers are installed.
+
+### New cuts
+
+Import `src/cold-press.mjs` in a browser to register `lw-press`. Give it a
+native textarea with `slot="field"`, optional `slot="details"` content,
+a submit button and a disabled Stop button, all inside the host form.
+Keep accessible names on the buttons. Swap the two disabled states and
+toggle the element's `busy` attribute during a request. Call `begin()` on
+accepted submission, `first()` on the first output, and `reset()` at rest
+or cancellation. Call `fit()` after changing a draft programmatically.
+The element leaves form events, storage and network access to its host.
+Use `still` to suppress motion. Reduced motion is respected automatically.
+
+For the canvas studies call `drawFracture(ctx, kind, seconds, pose, material)`
+from `src/fracture.mjs`. Kinds are suspension, press and shutter.
+Pass normalized x and y for the time scrubber. For suspension use
+`nearestFacet(x,y)` at pointer down in wave-local units, then pass the
+returned anchor and signed pullX and pullY in units of the shorter scene
+span. The host advances time and restores the pull on release. The shutter
+evaluates a procedural ribbon at multiple timestamps. It stores no video.
