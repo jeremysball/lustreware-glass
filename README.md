@@ -63,3 +63,31 @@ function paint(ctx, sceneCanvas, x, y, timeSeconds, revision) {
 Run `node --test tests/*.test.mjs` for the pixel regressions. The
 [Afterlight study](https://lustreware-afterlight.jeremyball898.chatgpt.site/)
 uses this renderer with lights and reflections in an animated landscape.
+
+## Black crystal and liquid glass
+
+Both finishes call `drawGlassLens` on the matte pixels. The crystal confines
+color to a thin bevel. The liquid finish keeps the top dark and draws moving
+light through the middle of a clear, rounded capsule.
+
+```js
+import { createDarkLens } from './src/dark-lens.mjs'
+
+const render = createDarkLens()
+function draw(ctx, scene, time, tilt, revision) {
+  ctx.drawImage(scene, 0, 0)
+  render(ctx, scene, {
+    x: 180, y: 140, radius: 90, finish: 'liquid',
+    time, tilt, revision, refraction: 1, shine: 1, bloom: 1,
+    edge: '#26bbff', tone: '#ff655b', hot: '#ffbc63'
+  })
+}
+```
+
+Use one renderer per lens. The canvas requirements, units and `fast` option
+match the luminous lens. The default finish is `crystal`. The `liquid`
+capsule has half-height 0.755 times its radius. Pass a signed `tilt` between
+−1 and 1 for movement, and `spark` between 0 and 1 for a release pulse.
+Hold time, tilt and spark constant for a still image. The moving light reuses
+the sampled scene. Change `revision` when the underlying image changes.
+The module uses browser Canvas 2D, Path2D.roundRect and conic gradients.
