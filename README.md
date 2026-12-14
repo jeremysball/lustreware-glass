@@ -1,14 +1,18 @@
-# ![Lustreware Glass](docs/glass.png)
+# [![Lustreware Glass](docs/glass.png)](https://jeremyball.me/glass/)
 
-One of the things I've been working on with Lustreware is the use of glass in controls.
+**[Try the player](https://jeremyball.me/glass/)** · [Watch the 12-second video](https://jeremyball.me/glass/preview.mp4) · [Run the local example](#run-it-locally)
 
-In this case the control is a playhead. As you move it, the lens samples the portion of the waveform directly underneath it. You can see the individual lines bend as they pass through the edge of the glass.
+I've been working on using glass in controls. In this case the control is a playhead.
 
-The lens in the image above is drawn with [the same code](src/luminous-lens.mjs) you can use in your own application.
+Pause it and drag it slowly across a peak. Switch between Luminous, Crystal and Liquid, then turn the glass off. The waveform hasn't moved. What changes is where the lens samples it.
 
-[Try the example](#run-it-locally) · [Design skill](skills/lustreware-glass/SKILL.md) · [Measurements](docs/evidence.md) · [MIT license](LICENSE.md)
+You can use the 12-second loop or open an audio file of your own. The file stays on your device.
+
+[The lens in the image](src/luminous-lens.mjs) · [Design skill](skills/lustreware-glass/SKILL.md) · [Measurements](docs/evidence.md) · [MIT license](LICENSE.md)
 
 ## Run it locally
+
+The example in this repo uses the base renderer. You can compare the way it samples the same lines with different shapes and edge settings.
 
 ```sh
 git clone https://github.com/jeremysball/lustreware-glass.git
@@ -16,7 +20,7 @@ cd lustreware-glass
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the waveform](http://127.0.0.1:8000/examples/). Move the lens slowly across a single peak and watch what happens to the fine lines as they cross the edge. Try the same thing with a different shape.
+Open [the waveform](http://127.0.0.1:8000/examples/) and try the plate, slit and loupe.
 
 The example runs in the browser without any dependencies or microphone access. You can run the pixel tests separately with `node --test tests/*.test.mjs`.
 
