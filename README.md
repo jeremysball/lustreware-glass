@@ -1,8 +1,30 @@
-# Lustreware Glass
+# ![Lustreware Glass](docs/glass.png)
 
-A dependency-free Canvas 2D lens for sharp, functional controls over matte content. The lens bends actual pixels from an existing scene; it does not blur a CSS box, tint an opaque plate, or claim to be Apple's private renderer.
+One of the things I've been working on with Lustreware is the use of glass in controls.
 
-**Run the example:** serve this folder with `python3 -m http.server 8000`, then open `http://localhost:8000/examples/`. It needs no install, network assets, account, or audio permissions. **Test:** `node --test tests/*.test.mjs`.
+In this case the control is a playhead. As you move it, the lens samples the portion of the waveform directly underneath it. You can see the individual lines bend as they pass through the edge of the glass.
+
+The lens in the image above is drawn with [the same code](src/luminous-lens.mjs) you can use in your own application.
+
+[Try the example](#run-it-locally) · [Design skill](skills/lustreware-glass/SKILL.md) · [Measurements](docs/evidence.md) · [MIT license](LICENSE.md)
+
+## Run it locally
+
+```sh
+git clone https://github.com/jeremysball/lustreware-glass.git
+cd lustreware-glass
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [the waveform](http://127.0.0.1:8000/examples/). Move the lens slowly across a single peak and watch what happens to the fine lines as they cross the edge. Try the same thing with a different shape.
+
+The example runs in the browser without any dependencies or microphone access. You can run the pixel tests separately with `node --test tests/*.test.mjs`.
+
+## How it works
+
+I keep a copy of the scene before any glass is drawn. Each lens samples that copy. If you were to sample the previous frame instead, you'd be refracting the last position of the lens as well.
+
+Draw the label and the focus indicator last so neither gets distorted.
 
 ```js
 import { drawGlassLens } from './src/draw-glass-lens.mjs';
@@ -23,7 +45,12 @@ drawGlassLens(targetCtx, snapshot, {
 - Draw text, click/focus targets, and progress/state indicators separately. Draw each lens from the same matte snapshot; don't refract one control through another. Never render labels into the snapshot.
 - `examples/transport-density.mjs` is a separately maintained study, not part of the stable API. It explores neutral internal scattering at the face while leaving the bevel clear; its `face: {amount, body}` option is deliberately not in the library. Try it using the demonstration selector. No tint or layout default changed in the original application.
 
-See [evidence](docs/evidence.md) and the [Lustreware Glass skill](skills/lustreware-glass/SKILL.md). [MIT license](LICENSE.md) · [Source and attribution](NOTICE.md)
+## Other finishes
+
+| Lens | Example use |
+| --- | --- |
+| [Luminous](#light-on-round-glass) | A round lens with moving highlights |
+| [Crystal and liquid](#black-crystal-and-liquid-glass) | A dark bevel or a capsule with light passing through it |
 
 ## Light on round glass
 
@@ -60,10 +87,6 @@ function paint(ctx, sceneCanvas, x, y, timeSeconds, revision) {
 - The host owns time and scheduling. For still glass hold time constant
   and leave spark at zero. Keep labels and focus indicators outside this pass.
 
-Run `node --test tests/*.test.mjs` for the pixel regressions. The
-[Afterlight study](https://lustreware-afterlight.jeremyball898.chatgpt.site/)
-uses this renderer with lights and reflections in an animated landscape.
-
 ## Black crystal and liquid glass
 
 Both finishes call `drawGlassLens` on the matte pixels. The crystal confines
@@ -91,3 +114,5 @@ capsule has half-height 0.755 times its radius. Pass a signed `tilt` between
 Hold time, tilt and spark constant for a still image. The moving light reuses
 the sampled scene. Change `revision` when the underlying image changes.
 The module uses browser Canvas 2D, Path2D.roundRect and conic gradients.
+
+[Source and attribution](NOTICE.md) · [MIT license](LICENSE.md)
