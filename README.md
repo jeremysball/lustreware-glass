@@ -23,7 +23,7 @@ drawGlassLens(targetCtx, snapshot, {
 - Draw text, click/focus targets, and progress/state indicators separately. Draw each lens from the same matte snapshot; don't refract one control through another. Never render labels into the snapshot.
 - `examples/transport-density.mjs` is a separately maintained study, not part of the stable API. It explores neutral internal scattering at the face while leaving the bevel clear; its `face: {amount, body}` option is deliberately not in the library. Try it using the demonstration selector. No tint or layout default changed in the original application.
 
-See [evidence](docs/evidence.md) and the [Lustreware Glass skill](skills/lustreware-glass/SKILL.md). Source attribution and redistribution status are in [NOTICE.md](NOTICE.md).
+See [evidence](docs/evidence.md) and the [Lustreware Glass skill](skills/lustreware-glass/SKILL.md). [MIT license](LICENSE.md) · [Source and attribution](NOTICE.md)
 
 ## Light on round glass
 

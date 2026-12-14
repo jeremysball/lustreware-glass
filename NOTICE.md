@@ -1,5 +1,17 @@
-# Source notice
+# Source and attribution
 
-This private export preserves the supplied Lustreware lens implementation and its in-source Astra prototype credit. The original Canvas 2D sampled-lens proof was produced in a Codex Astra exploration for Jeremy Ball's Lustreware work. The later Light Table iterations introduced smooth coverage and lighting, localized bevel sampling, and opt-in transport density. The demo and test fixtures in this export are project-authored; no fonts, packaged dependencies, Apple artwork, or third-party code have been included. Apple design references are linked for comparative study only; this project is not affiliated with Apple.
+Jeremy Ball releases Lustreware Glass under the [MIT License](LICENSE.md).
+Keep the copyright and permission notice with copies or substantial
+portions of the software.
 
-No open-source license was present on the supplied lens source. No new license or public redistribution permission is asserted by this private export.
+The sampled Canvas 2D lens began as a Codex Astra prototype for Jeremy
+Ball. The Light Table work added smooth coverage and lighting, localized
+bevel sampling and optional transport density. The demo and test fixtures
+were created for this project.
+
+Apple design references are for comparison. Apple has no affiliation
+with this project. No Apple artwork or fonts are included.
+
+The experimental water renderer on the Afterlight branch includes work
+by Pavel Dobryakov (2017) and Evan Wallace (2011). Its source file
+retains their MIT notices. Preserve those notices when copying that code.
