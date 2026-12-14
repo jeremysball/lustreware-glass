@@ -1,8 +1,34 @@
-# Lustreware Glass
+# [![Lustreware Glass](docs/glass.png)](https://jeremyball.me/glass/)
 
-A dependency-free Canvas 2D lens for sharp, functional controls over matte content. The lens bends actual pixels from an existing scene; it does not blur a CSS box, tint an opaque plate, or claim to be Apple's private renderer.
+**[Try the player](https://jeremyball.me/glass/)** · [Watch the 12-second video](https://jeremyball.me/glass/preview.mp4) · [Run the local example](#run-it-locally)
 
-**Run the example:** serve this folder with `python3 -m http.server 8000`, then open `http://localhost:8000/examples/`. It needs no install, network assets, account, or audio permissions. **Test:** `node --test tests/*.test.mjs`.
+I've been working on using glass in controls. In this case the control is a playhead.
+
+Pause it and drag it slowly across a peak. Switch between Luminous, Crystal and Liquid, then turn the glass off. The waveform hasn't moved. What changes is where the lens samples it.
+
+You can use the 12-second loop or open an audio file of your own. The file stays on your device.
+
+[The lens in the image](src/luminous-lens.mjs) · [Design skill](skills/lustreware-glass/SKILL.md) · [Measurements](docs/evidence.md) · [MIT license](LICENSE.md)
+
+## Run it locally
+
+The example in this repo uses the base renderer. You can compare the way it samples the same lines with different shapes and edge settings.
+
+```sh
+git clone https://github.com/jeremysball/lustreware-glass.git
+cd lustreware-glass
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [the waveform](http://127.0.0.1:8000/examples/) and try the plate, slit and loupe.
+
+The example runs in the browser without any dependencies or microphone access. You can run the pixel tests separately with `node --test tests/*.test.mjs`.
+
+## How it works
+
+I keep a copy of the scene before any glass is drawn. Each lens samples that copy. If you were to sample the previous frame instead, you'd be refracting the last position of the lens as well.
+
+Draw the label and the focus indicator last so neither gets distorted.
 
 ```js
 import { drawGlassLens } from './src/draw-glass-lens.mjs';
@@ -23,7 +49,12 @@ drawGlassLens(targetCtx, snapshot, {
 - Draw text, click/focus targets, and progress/state indicators separately. Draw each lens from the same matte snapshot; don't refract one control through another. Never render labels into the snapshot.
 - `examples/transport-density.mjs` is a separately maintained study, not part of the stable API. It explores neutral internal scattering at the face while leaving the bevel clear; its `face: {amount, body}` option is deliberately not in the library. Try it using the demonstration selector. No tint or layout default changed in the original application.
 
-See [evidence](docs/evidence.md) and the [Lustreware Glass skill](skills/lustreware-glass/SKILL.md). [MIT license](LICENSE.md) · [Source and attribution](NOTICE.md)
+## Other finishes
+
+| Lens | Example use |
+| --- | --- |
+| [Luminous](#light-on-round-glass) | A round lens with moving highlights |
+| [Crystal and liquid](#black-crystal-and-liquid-glass) | A dark bevel or a capsule with light passing through it |
 
 ## Light on round glass
 
@@ -60,10 +91,6 @@ function paint(ctx, sceneCanvas, x, y, timeSeconds, revision) {
 - The host owns time and scheduling. For still glass hold time constant
   and leave spark at zero. Keep labels and focus indicators outside this pass.
 
-Run `node --test tests/*.test.mjs` for the pixel regressions. The
-[Afterlight study](https://lustreware-afterlight.jeremyball898.chatgpt.site/)
-uses this renderer with lights and reflections in an animated landscape.
-
 ## Black crystal and liquid glass
 
 Both finishes call `drawGlassLens` on the matte pixels. The crystal confines
@@ -91,3 +118,5 @@ capsule has half-height 0.755 times its radius. Pass a signed `tilt` between
 Hold time, tilt and spark constant for a still image. The moving light reuses
 the sampled scene. Change `revision` when the underlying image changes.
 The module uses browser Canvas 2D, Path2D.roundRect and conic gradients.
+
+[Source and attribution](NOTICE.md) · [MIT license](LICENSE.md)
