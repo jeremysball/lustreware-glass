@@ -3,12 +3,20 @@
  * Geometry is in CSS pixels; source ImageData and destination share backing-pixel
  * alignment. This does not clear the canvas, change transforms, or draw UI.
  */
+import {renderRegular} from './regular.mjs'
 const integrals=new WeakMap();
 export function drawGlassLens(ctx,source,{x,y,width,height,pixelRatio=1,mode='refractive',shape='plate',edge='legacy',reflection=null,tint=null,support=1,refraction=1}){
   if (![x,y,width,height,pixelRatio].every(Number.isFinite) || width<=0 || height<=0 || pixelRatio<=0)
     throw new RangeError('Lens geometry and pixel ratio must be finite with positive dimensions and scale');
   if(!Number.isFinite(refraction)||refraction<0||refraction>2)
     throw new RangeError('Expected refraction between 0 and 2');
+  if (mode==='regular') {
+    const result=renderRegular(source,{x,y,width,height,pixelRatio,shape,refraction,tint},ctx.canvas,
+      (x,y,w,h)=>ctx.getImageData(x,y,w,h))
+    if (!result) return false
+    ctx.putImageData(result.tile,result.x,result.y)
+    return true
+  }
   if (mode!=='refractive' && mode!=='solid') throw new RangeError('Unknown glass lens mode');
   if (!['plate','capsule','round'].includes(shape)) throw new RangeError('Unknown glass lens shape');
   if (edge!=='legacy' && edge!=='smooth') throw new RangeError('Unknown glass lens edge');
